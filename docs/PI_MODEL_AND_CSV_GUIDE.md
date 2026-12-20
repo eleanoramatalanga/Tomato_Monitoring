@@ -6,7 +6,7 @@ This is the step-by-step path for TomatoGuard:
 2. Connect the ESP32 to the Pi with a USB cable (no Wi-Fi required on the ESP32).
 3. Let the Pi write a CSV that opens in Excel and can be used to retrain the model.
 
-Until this pull request is merged, clone the branch `cursor/pi-usb-model-csv`, not `main`. GitHub `main` does not contain the trained model. GitHub `ml` has an older notebook model and the previous class ids.
+Clone the default branch `main`. It now contains the trained model, the four class ids, the ESP32 USB path, and the CSV collection code. `ml` has the same content.
 
 Classes used everywhere:
 
@@ -53,13 +53,6 @@ sudo apt install -y python3-venv python3-pip git
 cd ~
 git clone https://github.com/eleanoramatalanga/Tomato_Monitoring.git
 cd Tomato_Monitoring
-```
-
-If the PR is not merged yet, check out the PR branch:
-
-```bash
-git fetch origin
-git checkout cursor/pi-usb-model-csv
 ```
 
 Confirm the model file is present:
@@ -313,4 +306,4 @@ The serial service uses `--port auto`, so it tries `/dev/ttyUSB0` and `/dev/ttyA
 | CSV not growing | POST succeeded; look at `backend/data/collected/dataset.csv` |
 | Retrain refused | `label` empty, or fewer than 10 labelled rows per class |
 | Model did not change after retrain | call `/api/model/reload` or restart uvicorn |
-| Clone has no `ml/models` | you cloned `main` before this work was merged; use the PR branch |
+| Clone has no `ml/models` | pull the latest `main`; the model lives in `ml/models/rf_bundle.joblib` |
