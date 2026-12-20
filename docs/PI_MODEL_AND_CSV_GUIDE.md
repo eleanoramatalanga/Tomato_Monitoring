@@ -6,7 +6,7 @@ This is the step-by-step path for TomatoGuard:
 2. Connect the ESP32 to the Pi with a USB cable (no Wi-Fi required on the ESP32).
 3. Let the Pi write a CSV that opens in Excel and can be used to retrain the model.
 
-Until this pull request is merged, clone the branch `pi-usb-model-csv`, not `main`. GitHub `main` does not contain the trained model. GitHub `ml` has an older notebook model and the previous class ids.
+Until this pull request is merged, clone the branch `cursor/pi-usb-model-csv`, not `main`. GitHub `main` does not contain the trained model. GitHub `ml` has an older notebook model and the previous class ids.
 
 Classes used everywhere:
 
@@ -59,7 +59,7 @@ If the PR is not merged yet, check out the PR branch:
 
 ```bash
 git fetch origin
-git checkout pi-usb-model-csv
+git checkout cursor/pi-usb-model-csv
 ```
 
 Confirm the model file is present:
