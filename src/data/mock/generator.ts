@@ -15,11 +15,12 @@ interface Profile {
   objectDelta: number;
 }
 
+/** Realistic tomato-storage centres (still demo noise around them — not ESP32 logs). */
 export const MOCK_PROFILES: Record<SpoilageClass, Profile> = {
-  normal_storage: { temp: 18, rh: 70, mq135Raw: 900, mq9Raw: 800, objectDelta: 0.2 },
-  high_moisture_risk: { temp: 22, rh: 95, mq135Raw: 1200, mq9Raw: 900, objectDelta: 0.3 },
-  mold_growth: { temp: 24, rh: 90, mq135Raw: 1900, mq9Raw: 1100, objectDelta: 1.0 },
-  fruit_decay: { temp: 26, rh: 82, mq135Raw: 2600, mq9Raw: 1900, objectDelta: 1.5 },
+  normal: { temp: 18, rh: 72, mq135Raw: 850, mq9Raw: 720, objectDelta: 0.2 },
+  high_moisture_hazard: { temp: 22, rh: 94, mq135Raw: 1150, mq9Raw: 900, objectDelta: 0.4 },
+  fruit_decay: { temp: 28, rh: 84, mq135Raw: 2700, mq9Raw: 2100, objectDelta: 1.8 },
+  mould_growth: { temp: 26, rh: 90, mq135Raw: 2000, mq9Raw: 1150, objectDelta: 1.2 },
 };
 
 const noise = (sd: number) => (Math.random() + Math.random() + Math.random() - 1.5) * 2 * sd;

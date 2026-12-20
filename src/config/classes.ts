@@ -4,10 +4,10 @@
  * must use these exact `id` strings.
  */
 export const SPOILAGE_CLASSES = [
-  "normal_storage",
-  "high_moisture_risk",
-  "mold_growth",
+  "normal",
+  "high_moisture_hazard",
   "fruit_decay",
+  "mould_growth",
 ] as const;
 
 export type SpoilageClass = (typeof SPOILAGE_CLASSES)[number];
@@ -24,26 +24,19 @@ export interface ClassInfo {
 }
 
 export const CLASS_INFO: Record<SpoilageClass, ClassInfo> = {
-  normal_storage: {
-    id: "normal_storage",
-    label: "Normal Storage",
+  normal: {
+    id: "normal",
+    label: "Normal",
     recommendedAction: "Continue monitoring",
     severity: "info",
     color: "#2E6B45",
   },
-  high_moisture_risk: {
-    id: "high_moisture_risk",
-    label: "High Moisture Risk",
+  high_moisture_hazard: {
+    id: "high_moisture_hazard",
+    label: "High Moisture Hazard",
     recommendedAction: "Increase ventilation",
     severity: "warning",
     color: "#2C7DA0",
-  },
-  mold_growth: {
-    id: "mold_growth",
-    label: "Mold Growth",
-    recommendedAction: "Inspect affected products",
-    severity: "critical",
-    color: "#7A5C9E",
   },
   fruit_decay: {
     id: "fruit_decay",
@@ -51,6 +44,13 @@ export const CLASS_INFO: Record<SpoilageClass, ClassInfo> = {
     recommendedAction: "Remove spoiled produce",
     severity: "critical",
     color: "#D4402D",
+  },
+  mould_growth: {
+    id: "mould_growth",
+    label: "Mould Growth",
+    recommendedAction: "Inspect affected products",
+    severity: "critical",
+    color: "#7A5C9E",
   },
 };
 

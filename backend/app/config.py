@@ -15,10 +15,10 @@ OFFLINE_AFTER_MISSED = 3  # design default: no data for 3 intervals means offlin
 
 # 4-class configuration. Severity is a UI design default, not a validated threshold.
 CLASSES = {
-    "normal_storage": {"label": "Normal Storage", "action": "Continue monitoring", "severity": "info"},
-    "high_moisture_risk": {"label": "High Moisture Risk", "action": "Increase ventilation", "severity": "warning"},
-    "mold_growth": {"label": "Mold Growth", "action": "Inspect affected products", "severity": "critical"},
+    "normal": {"label": "Normal", "action": "Continue monitoring", "severity": "info"},
+    "high_moisture_hazard": {"label": "High Moisture Hazard", "action": "Increase ventilation", "severity": "warning"},
     "fruit_decay": {"label": "Fruit Decay", "action": "Remove spoiled produce", "severity": "critical"},
+    "mould_growth": {"label": "Mould Growth", "action": "Inspect affected products", "severity": "critical"},
 }
 
 # Provisional model inputs (order matters once a real model is trained).
@@ -30,4 +30,4 @@ FEATURE_NAMES = [
 SENSOR_IDS = ["dht11", "mq135", "mq9", "mlx90614"]
 
 # Dashboard origins allowed to call the API (dev only).
-CORS_ORIGIN_REGEX = r"http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+):\d+"
+CORS_ORIGIN_REGEX = r"http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|\[::1\]):\d+"

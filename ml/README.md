@@ -1,34 +1,43 @@
-# Tomato Spoilage ML (Random Forest)
+# Tomato spoilage ML (Random Forest)
 
-Notebook for the Final Year Project ML subsystem:
+Classes (dashboard IDs):
 
-**Hardware:** ESP32 + DHT22 + MQ-9 + MQ-135 + OLED  
-**Classes:** `Normal`, `High Moisture Risk`, `Mold Growth`, `Insect Infested`
+- `normal` → Normal  
+- `high_moisture_hazard` → High Moisture Hazard  
+- `fruit_decay` → Fruit Decay  
+- `mould_growth` → Mould Growth  
 
-## Files
+Features match `src/config/features.ts` / the FastAPI backend.
 
-| Path | Purpose |
-|------|---------|
-| `tomato_spoilage_random_forest.ipynb` | Main structured ML notebook |
-| `requirements.txt` | Python dependencies |
-| `outputs/` | Plots + fused labelled CSV |
-| `models/` | Saved Random Forest + MinMax scaler |
-
-## Datasets used (from `../Dataset`)
-
-1. `environmental2025.csv` → `co2`, `temperature`, `humidity`
-2. `Tomato D1.csv` … `tomato D5.csv` → `MQ9`, `MQ135`
-3. FreshLab `environmental_readings.csv` → tomato-store `humidity` (+ imputed temperature by storage condition)
-
-## How to run
+## Train
 
 ```bash
-cd "C:\Users\HP\Downloads\Final Year Project\ml"
-pip install -r requirements.txt
+cd ml
+python train_model.py
 ```
 
-Then open `tomato_spoilage_random_forest.ipynb` in VS Code / Jupyter and **Run All**.
+Writes `models/rf_bundle.joblib` used by `backend/app/predictor.py`.
 
-## Important note
+`tomato_spoilage_random_forest.ipynb` is the original research notebook and still
+uses the older class names. The Pi, dashboard, CSV labels, and `train_model.py`
+use the four IDs above. Prefer `train_model.py` or `train_from_csv.py` when
+retraining for deployment.
 
-Public datasets are not time-synchronised. The notebook builds a balanced labelled table by sampling real sensor values inside tomato-condition windows. Replace this with your own labelled ESP32 logs when available.
+## Realistic class windows
+
+| Class | Temp °C | RH % | MQ-135 ADC | MQ-9 ADC | Object−air °C |
+|---|---|---|---|---|---|
+| Normal | 10–25 | 50–85 | 600–1100 | 500–950 | 0.0–0.4 |
+| High Moisture Hazard | 15–28 | 90–99 | 900–1400 | 700–1100 | 0.2–0.6 |
+| Fruit Decay | 24–32 | 75–92 | 2200–3200 | 1600–2600 | 1.2–2.5 |
+| Mould Growth | 20–30 | 85–98 | 1600–2400 | 900–1400 | 0.8–1.6 |
+
+## Retrain from collected ESP32 / Pi CSV
+
+Only rows with a filled `label` column are used:
+
+```bash
+python train_from_csv.py --csv ../backend/data/collected/dataset.csv
+```
+
+See `docs/PI_MODEL_AND_CSV_GUIDE.md`.

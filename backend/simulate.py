@@ -2,9 +2,12 @@
 Stand-in for the ESP32: posts simulated readings to the backend.
 Every reading is labelled data_source="mock". Values are invented demo numbers, NOT experimental data.
 
+When RandomForestPredictor is loaded, the backend classifies from the sensor values
+(mock_hint is ignored by the RF). Use --scenario to generate values inside each class window.
+
 Examples (run from the backend folder):
-  python simulate.py --scenario normal_storage --interval 5 --count 12
-  python simulate.py --unit unitB --scenario fruit_decay --interval 60
+  python simulate.py --scenario normal --interval 5 --count 12
+  python simulate.py --unit unitB --scenario mould_growth --interval 60
 """
 import argparse
 import json
@@ -14,11 +17,13 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-PROFILES = {  # temp, rh, mq135, mq9, object-minus-air
-    "normal_storage": (18, 70, 900, 800, 0.2),
-    "high_moisture_risk": (22, 95, 1200, 900, 0.3),
-    "mold_growth": (24, 90, 1900, 1100, 1.0),
-    "fruit_decay": (26, 82, 2600, 1900, 1.5),
+# Realistic tomato-storage centres (demo noise around them). Units:
+# temp °C, rh %RH, mq135/mq9 ESP32 ADC counts, object-minus-air °C
+PROFILES = {
+    "normal": (18, 72, 850, 720, 0.2),
+    "high_moisture_hazard": (22, 94, 1150, 900, 0.4),
+    "fruit_decay": (28, 84, 2700, 2100, 1.8),
+    "mould_growth": (26, 90, 2000, 1150, 1.2),
 }
 DEVICES = {"unitA": "esp32-demo-01", "unitB": "esp32-demo-02"}
 
@@ -50,7 +55,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://localhost:8000")
     ap.add_argument("--unit", default="unitA")
-    ap.add_argument("--scenario", default="normal_storage", choices=list(PROFILES))
+    ap.add_argument("--scenario", default="normal", choices=list(PROFILES))
     ap.add_argument("--interval", type=float, default=60, help="seconds between readings")
     ap.add_argument("--count", type=int, default=0, help="0 = run until stopped (Ctrl+C)")
     a = ap.parse_args()

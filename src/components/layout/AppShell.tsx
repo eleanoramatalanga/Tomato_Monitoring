@@ -39,7 +39,7 @@ const tabLink = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export default function AppShell() {
-  const { units, unit, setUnitId } = useUnit();
+  const { units, unit, setUnitId, loadError, loading } = useUnit();
   const [moreOpen, setMoreOpen] = useState(false);
   const isMock = dataSource.kind === "mock";
 
@@ -91,12 +91,17 @@ export default function AppShell() {
               value={unit?.unit_id ?? ""}
               onChange={(e) => setUnitId(e.target.value)}
               className="rounded-md border border-line bg-white px-2 py-1.5 text-sm"
+              disabled={units.length === 0}
             >
-              {units.map((u) => (
-                <option key={u.unit_id} value={u.unit_id}>
-                  {u.name}
-                </option>
-              ))}
+              {units.length === 0 ? (
+                <option value="">{loading ? "Loading…" : loadError ? "Backend offline" : "No units"}</option>
+              ) : (
+                units.map((u) => (
+                  <option key={u.unit_id} value={u.unit_id}>
+                    {u.name}
+                  </option>
+                ))
+              )}
             </select>
           </label>
           <LiveStatus unitId={unit?.unit_id ?? null} />

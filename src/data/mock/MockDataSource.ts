@@ -16,9 +16,9 @@ const USERS: User[] = [
 
 /** [fraction of the history window where the segment ends, scenario] */
 const STORY: [number, SpoilageClass][] = [
-  [0.5, "normal_storage"],
-  [0.8, "high_moisture_risk"],
-  [1, "mold_growth"],
+  [0.5, "normal"],
+  [0.8, "high_moisture_hazard"],
+  [1, "mould_growth"],
 ];
 
 type Listener = (s: LiveSnapshot) => void;
@@ -26,7 +26,7 @@ type Listener = (s: LiveSnapshot) => void;
 export class MockDataSource implements MonitoringDataSource {
   readonly kind = "mock" as const;
 
-  private scenarios: Record<string, SpoilageClass> = { unitA: "normal_storage", unitB: "normal_storage" };
+  private scenarios: Record<string, SpoilageClass> = { unitA: "normal", unitB: "normal" };
   private seqs: Record<string, number> = {};
   private latest: Record<string, LiveSnapshot> = {};
   private lastEmit: Record<string, number> = {};
@@ -36,18 +36,18 @@ export class MockDataSource implements MonitoringDataSource {
   private alertListeners = new Set<() => void>();
   private alertCount = 0;
   private alerts: Alert[] = [
-    this.makeAlert("unitA", "fruit_decay", 10, "active"),
-    this.makeAlert("unitA", "high_moisture_risk", 180, "acknowledged"),
-    this.makeAlert("unitA", "mold_growth", 1440, "resolved"),
+    this.makeAlert("unitA", "mould_growth", 10, "active"),
+    this.makeAlert("unitA", "high_moisture_hazard", 180, "acknowledged"),
+    this.makeAlert("unitA", "fruit_decay", 1440, "resolved"),
   ];
 
   mockControls = {
-    getScenario: (unitId: string): SpoilageClass => this.scenarios[unitId] ?? "normal_storage",
+    getScenario: (unitId: string): SpoilageClass => this.scenarios[unitId] ?? "normal",
     setScenario: (unitId: string, scenario: SpoilageClass): void => {
       this.scenarios[unitId] = scenario;
       const message = `${CLASS_INFO[scenario].label} detected`;
       const alreadyActive = this.alerts.some((a) => a.unit_id === unitId && a.status === "active" && a.message === message);
-      if (scenario !== "normal_storage" && !alreadyActive) {
+      if (scenario !== "normal" && !alreadyActive) {
         this.alerts.unshift(this.makeAlert(unitId, scenario, 0, "active"));
         this.alertListeners.forEach((cb) => cb());
       }
@@ -89,7 +89,7 @@ export class MockDataSource implements MonitoringDataSource {
   /** Creates the next reading, remembers it as the latest, and tells all listeners. */
   private emit(unitId: string): LiveSnapshot {
     const seq = (this.seqs[unitId] = (this.seqs[unitId] ?? 0) + 1);
-    const scenario = this.scenarios[unitId] ?? "normal_storage";
+    const scenario = this.scenarios[unitId] ?? "normal";
     const reading = generateReading({ unitId, deviceId: this.device(unitId), scenario, timestamp: new Date(), seq });
     const snap = { reading, prediction: generatePrediction(reading, scenario) };
     this.latest[unitId] = snap;
@@ -133,7 +133,7 @@ export class MockDataSource implements MonitoringDataSource {
     const n = Math.max(1, Math.round(hours * 60));
     const now = Date.now();
     return Array.from({ length: n }, (_, i) => {
-      const scenario = STORY.find(([end]) => (i + 1) / n <= end)?.[1] ?? "mold_growth";
+      const scenario = STORY.find(([end]) => (i + 1) / n <= end)?.[1] ?? "mould_growth";
       const reading = generateReading({
         unitId,
         deviceId: this.device(unitId),

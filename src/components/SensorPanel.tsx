@@ -6,6 +6,7 @@ export interface PanelRow {
   value: string;
   unit: string;
   series: number[];
+  minSpan?: number;
 }
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
   part: string;
   status: SensorStatus;
   rows: PanelRow[];
+  details?: [string, string][];
   note?: string;
 }
 
@@ -22,7 +24,7 @@ const STATUS: Record<SensorStatus, [string, string]> = {
   out_of_range: ["Out of range", "bg-amber/20 text-ink"],
 };
 
-export default function SensorPanel({ title, part, status, rows, note }: Props) {
+export default function SensorPanel({ title, part, status, rows, details, note }: Props) {
   const [statusLabel, statusClass] = STATUS[status];
   return (
     <div className="rounded-lg border border-line bg-white p-4">
@@ -44,6 +46,16 @@ export default function SensorPanel({ title, part, status, rows, note }: Props) 
           </div>
         ))}
       </div>
+      {details && details.length > 0 && (
+        <dl className="mt-2 space-y-1 text-xs text-muted">
+          {details.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-2">
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {note && <p className="mt-2 text-xs text-muted">{note}</p>}
     </div>
   );

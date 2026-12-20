@@ -5,20 +5,41 @@ Test page:                    http://localhost:8000/docs
 """
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from typing import Optional
+
+import subprocess
+import sys
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import services
+from . import collector, services
 from .config import CORS_ORIGIN_REGEX
 from .db import Base, SessionLocal, engine, get_db
 from .models import AlertRow, MlResult, SensorReading, StorageUnit
-from .predictor import MockPredictor
-from .schemas import AlertUpdate, ReadingIn
+from .predictor import DEFAULT_MODEL_PATH, MockPredictor, RandomForestPredictor
+from .schemas import AlertUpdate, ReadingIn, SessionLabel
 
-predictor = MockPredictor()  # Phase 6: replace with the trained Random Forest
+REPO_ROOT = Path(__file__).resolve().parents[2]
+predictor = None
+
+
+def load_predictor():
+    global predictor
+    try:
+        predictor = RandomForestPredictor()
+    except FileNotFoundError as exc:
+        print(f"[main] {exc}")
+        print("[main] Falling back to MockPredictor (simulator mock_hint only).")
+        predictor = MockPredictor()
+    return predictor
+
+
+load_predictor()
 
 DEMO_UNITS = [
     StorageUnit(unit_id="unitA", name="Storage Unit A", location="Demo store room", produce_type="Tomatoes", device_id="esp32-demo-01"),
@@ -95,7 +116,7 @@ def history(unit_id: str, hours: float = 6, db: Session = Depends(get_db)):
 
 
 @app.get("/api/alerts")
-def alerts(unit_id: str | None = None, db: Session = Depends(get_db)):
+def alerts(unit_id: Optional[str] = None, db: Session = Depends(get_db)):
     q = select(AlertRow).order_by(AlertRow.created_at.desc())
     if unit_id:
         q = q.where(AlertRow.unit_id == unit_id)
@@ -113,3 +134,76 @@ def update_alert(alert_id: str, body: AlertUpdate, db: Session = Depends(get_db)
         alert.resolved_at = services.utcnow()
     db.commit()
     return services.alert_dict(alert)
+
+
+@app.get("/api/collection")
+def collection_status():
+    return collector.status()
+
+
+@app.put("/api/collection/label")
+def set_collection_label(body: SessionLabel):
+    try:
+        collector.set_session_label(body.label)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return collector.status()
+
+
+@app.post("/api/collection/label-unlabelled")
+def label_unlabelled(body: SessionLabel):
+    if not body.label:
+        raise HTTPException(400, "label is required")
+    try:
+        changed = collector.apply_label_to_unlabelled(body.label)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    result = collector.status()
+    result["rows_labelled_now"] = changed
+    return result
+
+
+@app.get("/api/collection/dataset.csv")
+def download_dataset():
+    collector.ensure_dir()
+    if not collector.DATASET_CSV.exists():
+        raise HTTPException(404, "No collection CSV yet")
+    return FileResponse(
+        collector.DATASET_CSV,
+        media_type="text/csv",
+        filename="tomatoguard_dataset.csv",
+    )
+
+
+@app.get("/api/model")
+def model_status():
+    version = getattr(predictor, "model_version", "mock-0")
+    source = "trained_model" if predictor.__class__.__name__ == "RandomForestPredictor" else "mock_simulator"
+    return {
+        "model_path": str(DEFAULT_MODEL_PATH),
+        "model_exists": DEFAULT_MODEL_PATH.exists(),
+        "model_version": version,
+        "source": source,
+    }
+
+
+@app.post("/api/model/reload")
+def reload_model():
+    load_predictor()
+    return model_status()
+
+
+@app.post("/api/model/retrain")
+def retrain_model():
+    """Retrain from labelled CSV rows only. Unlabelled rows are ignored."""
+    script = REPO_ROOT / "ml" / "train_from_csv.py"
+    proc = subprocess.run(
+        [sys.executable, str(script), "--csv", str(collector.DATASET_CSV)],
+        capture_output=True,
+        text=True,
+        cwd=str(REPO_ROOT),
+    )
+    if proc.returncode != 0:
+        raise HTTPException(400, proc.stderr or proc.stdout or "retrain failed")
+    load_predictor()
+    return {"ok": True, "log": proc.stdout, "model": model_status()}

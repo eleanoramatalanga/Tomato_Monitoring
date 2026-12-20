@@ -1,0 +1,16 @@
+[Unit]
+Description=TomatoGuard ESP32 USB serial bridge
+After=tomatoguard-api.service
+Requires=tomatoguard-api.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/Tomato_Monitoring/backend
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/pi/Tomato_Monitoring/backend/.venv/bin/python serial_bridge.py --port auto --api http://127.0.0.1:8000/api/readings
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

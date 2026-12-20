@@ -1,10 +1,13 @@
 """The ingest pipeline and the helpers that shape database rows into API responses."""
+from __future__ import annotations
+
 import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import collector
 from .config import CLASSES, FEATURE_NAMES, OFFLINE_AFTER_MISSED, SAMPLING_INTERVAL_S, SENSOR_IDS
 from .models import AlertRow, MlResult, SensorReading, StorageUnit
 from .predictor import Predictor
@@ -115,11 +118,21 @@ def ingest_reading(db: Session, p: ReadingIn, predictor: Predictor) -> dict:
         ))
         _raise_alert_if_needed(db, p.unit_id, result.predicted_class, f"pred-{reading_id}", row.data_source)
     db.commit()
+    collector.append_reading(
+        timestamp=iso(ts) or "",
+        unit_id=p.unit_id,
+        reading_id=reading_id,
+        device_id=p.device_id,
+        data_source=p.data_source,
+        features=features,
+        predicted_class=result.predicted_class if result else None,
+        label=p.label,
+    )
     return snapshot(db, row)
 
 
 def _raise_alert_if_needed(db: Session, unit_id: str, cls: str, prediction_id: str, data_source: str) -> None:
-    if cls == "normal_storage":
+    if cls == "normal":
         return
     info = CLASSES[cls]
     message = f"{info['label']} detected"

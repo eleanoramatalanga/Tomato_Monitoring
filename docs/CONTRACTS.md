@@ -8,10 +8,10 @@ Insect Infestation is excluded. Use the `id` everywhere (ML labels, dataset CSV 
 
 | id | Label | Recommended action |
 |---|---|---|
-| `normal_storage` | Normal Storage | Continue monitoring |
-| `high_moisture_risk` | High Moisture Risk | Increase ventilation |
-| `mold_growth` | Mold Growth | Inspect affected products |
+| `normal` | Normal | Continue monitoring |
+| `high_moisture_hazard` | High Moisture Hazard | Increase ventilation |
 | `fruit_decay` | Fruit Decay | Remove spoiled produce |
+| `mould_growth` | Mould Growth | Inspect affected products |
 
 Actions follow proposal Section 3.7.6. Severity levels in `classes.ts` are UI design defaults, not validated thresholds. To change the class list later, edit `src/config/classes.ts` and the mock profiles in `src/data/mock/generator.ts`.
 

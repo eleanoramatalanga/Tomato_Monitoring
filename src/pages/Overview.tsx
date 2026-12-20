@@ -11,18 +11,66 @@ import { useLiveSnapshot } from "../hooks/useLiveData";
 const fmt = (n: number | null, digits = 1) => (n == null ? "—" : n.toFixed(digits));
 
 export default function Overview() {
-  const { unit } = useUnit();
+  const { unit, loadError, loading } = useUnit();
   const snapshot = useLiveSnapshot(unit?.unit_id ?? null);
   const [, refresh] = useState(0);
   const controls = dataSource.mockControls;
 
-  if (!unit || !snapshot) {
-    return <p className="text-muted">Waiting for the first reading…</p>;
+  if (loadError) {
+    return (
+      <div className="space-y-2 rounded-lg border border-dashed border-line bg-white p-5 text-sm">
+        <p className="font-medium text-tomato">Cannot reach the backend</p>
+        <p className="text-muted">
+          The dashboard is in <strong>live</strong> mode but the API at{" "}
+          <code>{import.meta.env.VITE_API_URL ?? "http://localhost:8000"}</code> is not responding.
+        </p>
+        <ol className="list-decimal space-y-1 pl-5 text-muted">
+          <li>
+            Start the API:{" "}
+            <code>cd backend && .venv\Scripts\python -m uvicorn app.main:app --reload</code>
+          </li>
+          <li>
+            Feed readings:{" "}
+            <code>.venv\Scripts\python simulate.py --scenario mould_growth --interval 5</code>
+          </li>
+          <li>Refresh this page (units retry automatically every 5 s).</li>
+        </ol>
+        <p className="text-xs text-muted">Details: {loadError}</p>
+      </div>
+    );
+  }
+
+  if (loading || !unit) {
+    return <p className="text-muted">Loading storage units…</p>;
+  }
+
+  if (!snapshot) {
+    return (
+      <div className="space-y-2 rounded-lg border border-dashed border-line bg-white p-5 text-sm">
+        <p className="font-medium">Waiting for the first reading…</p>
+        <p className="text-muted">
+          Backend is up, but no sensor data has been posted yet for <strong>{unit.name}</strong>.
+        </p>
+        <p className="text-muted">
+          In another terminal run:{" "}
+          <code>cd backend && .venv\Scripts\python simulate.py --scenario normal --interval 5</code>
+        </p>
+      </div>
+    );
   }
 
   const { reading, prediction } = snapshot;
-  const info = CLASS_INFO[prediction.predicted_class];
+  const info = CLASS_INFO[prediction.predicted_class as SpoilageClass];
   const isMockPrediction = prediction.source === "mock_simulator";
+
+  if (!info) {
+    return (
+      <p className="text-sm text-muted">
+        Model returned unknown class <code>{prediction.predicted_class}</code>. Retrain with{" "}
+        <code>python ml/train_model.py</code> and restart the API.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -47,9 +95,13 @@ export default function Overview() {
         </p>
         <p className="mt-1 text-sm">
           Model confidence {(prediction.confidence * 100).toFixed(0)}%
-          {isMockPrediction && (
+          {isMockPrediction ? (
             <span className="ml-2 rounded-full bg-amber/20 px-2 py-0.5 text-xs">
               Simulated, not validated
+            </span>
+          ) : (
+            <span className="ml-2 rounded-full bg-leaf/15 px-2 py-0.5 text-xs">
+              Trained model · pending ESP32 validation
             </span>
           )}
         </p>
