@@ -36,13 +36,13 @@ cells.append(md("""
 **Hardware context:** ESP32 + DHT22 + MQ-9 + MQ-135 + OLED  
 **Model:** Random Forest Classifier  
 
-### Target classes
-| Class | Meaning |
-|-------|---------|
-| `Normal` | Safe storage conditions |
-| `High Moisture Risk` | Excess humidity / condensation risk |
-| `Mold Growth` | Conditions favouring fungal spoilage |
-| `Insect Infested` | Gas / climate signature consistent with pest activity |
+### Target classes (same ids as the dashboard / backend)
+| id | Label | Meaning |
+|----|-------|---------|
+| `normal` | Normal | Safe storage conditions |
+| `high_moisture_hazard` | High Moisture Hazard | Excess humidity / condensation risk |
+| `fruit_decay` | Fruit Decay | Soft rotting / decay conditions |
+| `mould_growth` | Mould Growth | Conditions favouring fungal spoilage |
 
 ### Notebook pipeline
 1. Setup and paths  
@@ -101,11 +101,17 @@ OUT_DIR.mkdir(exist_ok=True)
 MODEL_DIR.mkdir(exist_ok=True)
 
 CLASSES = [
-    "Normal",
-    "High Moisture Risk",
-    "Mold Growth",
-    "Insect Infested",
+    "normal",
+    "high_moisture_hazard",
+    "fruit_decay",
+    "mould_growth",
 ]
+CLASS_LABELS = {
+    "normal": "Normal",
+    "high_moisture_hazard": "High Moisture Hazard",
+    "fruit_decay": "Fruit Decay",
+    "mould_growth": "Mould Growth",
+}
 
 FEATURES = ["temperature", "humidity", "co2", "mq9", "mq135"]
 
@@ -267,10 +273,10 @@ Instead we build a balanced supervised table by sampling real values from each d
 
 | Class | Temperature | Humidity | CO2 | MQ-9 | MQ-135 |
 |-------|-------------|----------|-----|------|--------|
-| **Normal** | 10-25 C | 50-80 %RH | low-moderate | low | low |
-| **High Moisture Risk** | 15-28 C | 90-99 %RH | moderate | low-moderate | low-moderate |
-| **Mold Growth** | 20-32 C | 85-98 %RH | elevated | moderate | high |
-| **Insect Infested** | 22-35 C | 45-75 %RH | elevated | high | moderate |
+| **Normal** (`normal`) | 10-25 C | 50-80 %RH | low-moderate | low | low |
+| **High Moisture Hazard** (`high_moisture_hazard`) | 15-28 C | 90-99 %RH | moderate | low-moderate | low-moderate |
+| **Fruit Decay** (`fruit_decay`) | 24-32 C | 75-92 %RH | elevated | high | high |
+| **Mould Growth** (`mould_growth`) | 20-32 C | 85-98 %RH | elevated | moderate | high |
 
 All numeric values still come from your three datasets (Dataset 1 climate/CO2, Dataset 2 gases, Dataset 3 tomato-store humidity).
 """))
@@ -339,11 +345,11 @@ normal = pd.DataFrame({
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "Normal",
+    "label": "normal",
 })
 class_frames.append(normal)
 
-# --- High Moisture Risk ---
+# --- High Moisture Hazard ---
 clim = sample_from_pool(
     ds1, n,
     {"temperature": (15, 28), "humidity": (70, 100), "co2": (400, 750)},
@@ -361,53 +367,53 @@ high_m = pd.DataFrame({
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "High Moisture Risk",
+    "label": "high_moisture_hazard",
 })
 class_frames.append(high_m)
 
-# --- Mold Growth ---
+# --- Fruit Decay ---
 clim = sample_from_pool(
     ds1, n,
-    {"temperature": (20, 32), "humidity": (70, 100), "co2": (600, 1600)},
+    {"temperature": (24, 32), "humidity": (70, 100), "co2": (700, 1800)},
     RANDOM_STATE + 20,
 )
 gas = sample_from_pool(
     ds2, n,
-    {"mq9": (mq9_q[0.20], mq9_q[0.70]), "mq135": (mq135_q[0.60], mq135_max)},
+    {"mq9": (mq9_q[0.60], mq9_max), "mq135": (mq135_q[0.60], mq135_max)},
     RANDOM_STATE + 21,
 )
-hum = blend_humidity(n, 85, 98, RANDOM_STATE + 22)
-mold = pd.DataFrame({
+hum = blend_humidity(n, 75, 92, RANDOM_STATE + 22)
+fruit = pd.DataFrame({
     "temperature": clim["temperature"].to_numpy(),
     "humidity": hum,
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "Mold Growth",
+    "label": "fruit_decay",
 })
-class_frames.append(mold)
+class_frames.append(fruit)
 
-# --- Insect Infested ---
+# --- Mould Growth ---
 clim = sample_from_pool(
     ds1, n,
-    {"temperature": (22, 35), "humidity": (45, 75), "co2": (550, 1200)},
+    {"temperature": (20, 32), "humidity": (70, 100), "co2": (600, 1600)},
     RANDOM_STATE + 30,
 )
 gas = sample_from_pool(
     ds2, n,
-    {"mq9": (mq9_q[0.60], mq9_max), "mq135": (mq135_q[0.20], mq135_q[0.70])},
+    {"mq9": (mq9_q[0.20], mq9_q[0.70]), "mq135": (mq135_q[0.60], mq135_max)},
     RANDOM_STATE + 31,
 )
-hum = blend_humidity(n, 45, 75, RANDOM_STATE + 32)
-insect = pd.DataFrame({
+hum = blend_humidity(n, 85, 98, RANDOM_STATE + 32)
+mould = pd.DataFrame({
     "temperature": clim["temperature"].to_numpy(),
     "humidity": hum,
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "Insect Infested",
+    "label": "mould_growth",
 })
-class_frames.append(insect)
+class_frames.append(mould)
 
 fused = pd.concat(class_frames, ignore_index=True)
 fused = fused.sample(frac=1.0, random_state=RANDOM_STATE).reset_index(drop=True)
@@ -513,7 +519,7 @@ Your ESP32 already produces the five primary channels. We add **derived features
 | Derived feature | Formula idea | Why it helps |
 |-----------------|--------------|--------------|
 | `temp_humidity_index` | `temperature * humidity / 100` | Combined heat-moisture stress |
-| `gas_ratio` | `mq9 / mq135` | Insect (MQ-9) vs mold (MQ-135) signature |
+| `gas_ratio` | `mq9 / mq135` | Relative MQ-9 vs MQ-135 response |
 | `co2_humidity` | `co2 * humidity / 1000` | Respiration / decay under moisture |
 | `mq_sum` | `mq9 + mq135` | Overall VOC / gas load |
 | `comfort_deviation` | distance from ideal 18 C, 75 %RH | How far from safe tomato store |
@@ -837,8 +843,8 @@ def predict_spoilage(temperature, humidity, co2, mq9, mq135, model=rf, scaler=sc
 examples = [
     {"name": "Healthy store", "temperature": 20, "humidity": 70, "co2": 480, "mq9": 60, "mq135": 600},
     {"name": "Wet store", "temperature": 24, "humidity": 95, "co2": 520, "mq9": 70, "mq135": 750},
-    {"name": "Suspected mold", "temperature": 27, "humidity": 90, "co2": 850, "mq9": 80, "mq135": 1400},
-    {"name": "Suspected insects", "temperature": 29, "humidity": 65, "co2": 700, "mq9": 130, "mq135": 800},
+    {"name": "Fruit decay risk", "temperature": 29, "humidity": 84, "co2": 1100, "mq9": 140, "mq135": 1600},
+    {"name": "Mould risk", "temperature": 27, "humidity": 90, "co2": 850, "mq9": 80, "mq135": 1400},
 ]
 
 for ex in examples:
@@ -868,8 +874,9 @@ cells.append(md("""
 3. Re-train and re-export `rf_bundle.joblib`  
 4. Show class on the OLED and push alerts over Wi-Fi  
 
-### Class mapping used here (proposal-aligned)
-`Normal` · `High Moisture Risk` · `Mold Growth` · `Insect Infested`
+### Class mapping used here (dashboard / backend ids)
+`normal` · `high_moisture_hazard` · `fruit_decay` · `mould_growth`  
+Labels: Normal · High Moisture Hazard · Fruit Decay · Mould Growth
 """))
 
 nb = {

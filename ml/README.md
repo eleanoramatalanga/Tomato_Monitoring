@@ -18,10 +18,9 @@ python train_model.py
 
 Writes `models/rf_bundle.joblib` used by `backend/app/predictor.py`.
 
-`tomato_spoilage_random_forest.ipynb` is the original research notebook and still
-uses the older class names. The Pi, dashboard, CSV labels, and `train_model.py`
-use the four IDs above. Prefer `train_model.py` or `train_from_csv.py` when
-retraining for deployment.
+`tomato_spoilage_random_forest.ipynb` and `train_model.py` use the same four
+ids. Prefer `train_model.py` or `train_from_csv.py` when retraining for the Pi
+and dashboard (`rf_bundle.joblib`).
 
 ## Realistic class windows
 

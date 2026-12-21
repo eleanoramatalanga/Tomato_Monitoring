@@ -1,4 +1,8 @@
-"""Smoke-test the balanced fusion + Random Forest pipeline."""
+"""Smoke-test the balanced fusion + Random Forest pipeline.
+
+Uses the same four class ids as the dashboard / backend.
+Does not overwrite the deployed rf_bundle.joblib artefacts.
+"""
 from pathlib import Path
 import warnings
 
@@ -19,11 +23,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "Dataset"
 FRESHLAB_DIR = DATA_DIR / "FreshLab-Tomato_Dataset_v1.0" / "metadata"
 OUT_DIR = Path(__file__).resolve().parent / "outputs"
-MODEL_DIR = Path(__file__).resolve().parent / "models"
-OUT_DIR.mkdir(exist_ok=True)
-MODEL_DIR.mkdir(exist_ok=True)
+SMOKE_DIR = OUT_DIR / "smoke"
+SMOKE_DIR.mkdir(parents=True, exist_ok=True)
 
-CLASSES = ["Normal", "High Moisture Risk", "Mold Growth", "Insect Infested"]
+CLASSES = [
+    "normal",
+    "high_moisture_hazard",
+    "fruit_decay",
+    "mould_growth",
+]
 FEATURES = ["temperature", "humidity", "co2", "mq9", "mq135"]
 
 ds1 = pd.read_csv(DATA_DIR / "environmental2025.csv")[["co2", "temperature", "humidity"]]
@@ -89,7 +97,7 @@ class_frames.append(pd.DataFrame({
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "Normal",
+    "label": "normal",
 }))
 
 clim = sample_from_pool(ds1, PER_CLASS, {"temperature": (15, 28), "humidity": (70, 100), "co2": (400, 750)}, 11)
@@ -100,29 +108,29 @@ class_frames.append(pd.DataFrame({
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "High Moisture Risk",
+    "label": "high_moisture_hazard",
 }))
 
-clim = sample_from_pool(ds1, PER_CLASS, {"temperature": (20, 32), "humidity": (70, 100), "co2": (600, 1600)}, 21)
-gas = sample_from_pool(ds2, PER_CLASS, {"mq9": (mq9_q[0.20], mq9_q[0.70]), "mq135": (mq135_q[0.60], mq135_max)}, 22)
+clim = sample_from_pool(ds1, PER_CLASS, {"temperature": (24, 32), "humidity": (70, 100), "co2": (700, 1800)}, 21)
+gas = sample_from_pool(ds2, PER_CLASS, {"mq9": (mq9_q[0.60], mq9_max), "mq135": (mq135_q[0.60], mq135_max)}, 22)
 class_frames.append(pd.DataFrame({
     "temperature": clim["temperature"].to_numpy(),
-    "humidity": blend_humidity(PER_CLASS, 85, 98, 23),
+    "humidity": blend_humidity(PER_CLASS, 75, 92, 23),
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "Mold Growth",
+    "label": "fruit_decay",
 }))
 
-clim = sample_from_pool(ds1, PER_CLASS, {"temperature": (22, 35), "humidity": (45, 75), "co2": (550, 1200)}, 31)
-gas = sample_from_pool(ds2, PER_CLASS, {"mq9": (mq9_q[0.60], mq9_max), "mq135": (mq135_q[0.20], mq135_q[0.70])}, 32)
+clim = sample_from_pool(ds1, PER_CLASS, {"temperature": (20, 32), "humidity": (70, 100), "co2": (600, 1600)}, 31)
+gas = sample_from_pool(ds2, PER_CLASS, {"mq9": (mq9_q[0.20], mq9_q[0.70]), "mq135": (mq135_q[0.60], mq135_max)}, 32)
 class_frames.append(pd.DataFrame({
     "temperature": clim["temperature"].to_numpy(),
-    "humidity": blend_humidity(PER_CLASS, 45, 75, 33),
+    "humidity": blend_humidity(PER_CLASS, 85, 98, 33),
     "co2": clim["co2"].to_numpy(),
     "mq9": gas["mq9"].to_numpy(),
     "mq135": gas["mq135"].to_numpy(),
-    "label": "Insect Infested",
+    "label": "mould_growth",
 }))
 
 fused = pd.concat(class_frames, ignore_index=True).sample(frac=1.0, random_state=RANDOM_STATE)
@@ -160,7 +168,8 @@ print("Test accuracy:", round(accuracy_score(y_test, pred), 4))
 print("Test macro-F1:", round(f1_score(y_test, pred, average="macro"), 4))
 print(classification_report(y_test, pred, labels=CLASSES))
 
-joblib.dump(rf, MODEL_DIR / "rf_tomato_spoilage.joblib")
-joblib.dump(scaler, MODEL_DIR / "minmax_scaler.joblib")
-fused.to_csv(OUT_DIR / "fused_labelled_dataset.csv", index=False)
+joblib.dump(rf, SMOKE_DIR / "rf_smoke.joblib")
+joblib.dump(scaler, SMOKE_DIR / "minmax_scaler_smoke.joblib")
+fused.to_csv(SMOKE_DIR / "fused_labelled_dataset_smoke.csv", index=False)
+print("Smoke artefacts written under", SMOKE_DIR)
 print("Smoke test OK")
