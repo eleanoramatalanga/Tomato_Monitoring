@@ -57,8 +57,9 @@ python compile_dataset.py
 python train_model.py
 ```
 
-## Raspberry Pi + ESP32 + CSV
+## Run guides
 
-Follow **`docs/PI_MODEL_AND_CSV_GUIDE.md`**: clone onto the Pi, run the Random Forest, connect the ESP32 by USB cable, collect `dataset.csv`, label it, and retrain.
+- **`docs/LAPTOP_AND_PI_RUN_GUIDE.md`** — step-by-step: VS Code on a Windows laptop, then load the model on a Raspberry Pi 5  
+- **`docs/PI_MODEL_AND_CSV_GUIDE.md`** — ESP32 USB, Excel CSV collection, labelled retrain  
 
 Read `docs/CONTRACTS.md` for shared IDs and API shapes.
