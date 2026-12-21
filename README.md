@@ -37,16 +37,25 @@ npm install
 npm run dev
 ```
 
-`.env` must contain:
+`.env` defaults:
 
 ```
-VITE_DATA_MODE=live
+VITE_DATA_MODE=dataset
 VITE_API_URL=http://localhost:8000
 ```
 
+`dataset` plays the compiled CSV from `ml/outputs/project_training_dataset.csv` (no mock profiles).  
+Set `VITE_DATA_MODE=live` when the FastAPI backend / Pi is running.
+
 Restart `npm run dev` after changing `.env`.
 
-Set `VITE_DATA_MODE=mock` only for the old in-browser simulator (no trained model).
+Build the CSV and retrain:
+
+```
+cd ml
+python compile_dataset.py
+python train_model.py
+```
 
 ## Raspberry Pi + ESP32 + CSV
 

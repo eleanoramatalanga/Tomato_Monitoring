@@ -9,10 +9,26 @@ Classes (dashboard IDs):
 
 Features match `src/config/features.ts` / the FastAPI backend.
 
+## Compile the project CSV (from the Dataset folder)
+
+```bash
+cd ml
+python compile_dataset.py
+```
+
+Reads only the parameters this project needs from
+`C:\Users\HP\Downloads\Final Year Project\Dataset` and writes:
+
+- `outputs/project_training_dataset.csv` — train / val / test labelled table
+- `../backend/data/project_dataset.csv`
+- `../public/project_dataset.csv`
+- `../src/data/dataset/project_readings.json` — dashboard dataset mode
+
 ## Train
 
 ```bash
 cd ml
+python compile_dataset.py
 python train_model.py
 ```
 

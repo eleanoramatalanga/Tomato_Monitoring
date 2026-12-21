@@ -1,12 +1,11 @@
-import type { SpoilageClass } from "../config/classes";
 import type { Alert, AlertStatus, DeviceStatus, LiveSnapshot, StorageUnit, User } from "../types";
 
 /**
- * The only thing the UI knows about data. Pages never talk to MQTT, REST or the mock generator directly.
- * Phase 1-3: MockDataSource. Phase 5: LiveDataSource (backend REST + WebSocket).
+ * The only thing the UI knows about data. Pages never talk to MQTT or REST directly.
+ * Default: DatasetDataSource (compiled CSV). Live: FastAPI on the Pi / laptop.
  */
 export interface MonitoringDataSource {
-  readonly kind: "mock" | "live";
+  readonly kind: "dataset" | "live";
   getUnits(): Promise<StorageUnit[]>;
   getDeviceStatus(unitId: string): Promise<DeviceStatus>;
   getLatest(unitId: string): Promise<LiveSnapshot>;
@@ -20,11 +19,4 @@ export interface MonitoringDataSource {
   getUsers(): Promise<User[]>;
   /** Calls `onUpdate` now and on every new reading. Returns an unsubscribe function. */
   subscribe(unitId: string, onUpdate: (snapshot: LiveSnapshot) => void): () => void;
-  /** Only present on the mock source: lets you demo every class without hardware. */
-  mockControls?: {
-    getScenario(unitId: string): SpoilageClass;
-    setScenario(unitId: string, scenario: SpoilageClass): void;
-    getFastDemo(): boolean;
-    setFastDemo(on: boolean): void;
-  };
 }

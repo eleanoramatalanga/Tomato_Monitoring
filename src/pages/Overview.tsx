@@ -1,9 +1,7 @@
-import { useState } from "react";
 import { Droplets, Flame, Thermometer, ThermometerSun, Wind } from "lucide-react";
 import LiveStatus from "../components/LiveStatus";
 import SensorCard from "../components/SensorCard";
-import { CLASS_INFO, SPOILAGE_CLASSES, type SpoilageClass } from "../config/classes";
-import { FAST_DEMO_INTERVAL_S } from "../config/sampling";
+import { CLASS_INFO, type SpoilageClass } from "../config/classes";
 import { useUnit } from "../context/UnitContext";
 import { dataSource } from "../data";
 import { useLiveSnapshot } from "../hooks/useLiveData";
@@ -13,8 +11,6 @@ const fmt = (n: number | null, digits = 1) => (n == null ? "—" : n.toFixed(dig
 export default function Overview() {
   const { unit, loadError, loading } = useUnit();
   const snapshot = useLiveSnapshot(unit?.unit_id ?? null);
-  const [, refresh] = useState(0);
-  const controls = dataSource.mockControls;
 
   if (loadError) {
     return (
@@ -30,10 +26,9 @@ export default function Overview() {
             <code>cd backend && .venv\Scripts\python -m uvicorn app.main:app --reload</code>
           </li>
           <li>
-            Feed readings:{" "}
-            <code>.venv\Scripts\python simulate.py --scenario mould_growth --interval 5</code>
+            Or switch to the compiled dataset: set <code>VITE_DATA_MODE=dataset</code> in{" "}
+            <code>.env</code> and restart <code>npm run dev</code>.
           </li>
-          <li>Refresh this page (units retry automatically every 5 s).</li>
         </ol>
         <p className="text-xs text-muted">Details: {loadError}</p>
       </div>
@@ -49,11 +44,9 @@ export default function Overview() {
       <div className="space-y-2 rounded-lg border border-dashed border-line bg-white p-5 text-sm">
         <p className="font-medium">Waiting for the first reading…</p>
         <p className="text-muted">
-          Backend is up, but no sensor data has been posted yet for <strong>{unit.name}</strong>.
-        </p>
-        <p className="text-muted">
-          In another terminal run:{" "}
-          <code>cd backend && .venv\Scripts\python simulate.py --scenario normal --interval 5</code>
+          {dataSource.kind === "live"
+            ? `Backend is up, but no sensor data has been posted yet for ${unit.name}.`
+            : "The compiled dataset has not loaded yet."}
         </p>
       </div>
     );
@@ -61,7 +54,6 @@ export default function Overview() {
 
   const { reading, prediction } = snapshot;
   const info = CLASS_INFO[prediction.predicted_class as SpoilageClass];
-  const isMockPrediction = prediction.source === "mock_simulator";
 
   if (!info) {
     return (
@@ -71,6 +63,13 @@ export default function Overview() {
       </p>
     );
   }
+
+  const badge =
+    dataSource.kind === "dataset"
+      ? "Compiled dataset · labelled rows"
+      : prediction.source === "trained_model"
+        ? "Trained model · pending ESP32 validation"
+        : "Live backend";
 
   return (
     <div className="space-y-6">
@@ -95,15 +94,7 @@ export default function Overview() {
         </p>
         <p className="mt-1 text-sm">
           Model confidence {(prediction.confidence * 100).toFixed(0)}%
-          {isMockPrediction ? (
-            <span className="ml-2 rounded-full bg-amber/20 px-2 py-0.5 text-xs">
-              Simulated, not validated
-            </span>
-          ) : (
-            <span className="ml-2 rounded-full bg-leaf/15 px-2 py-0.5 text-xs">
-              Trained model · pending ESP32 validation
-            </span>
-          )}
+          <span className="ml-2 rounded-full bg-leaf/15 px-2 py-0.5 text-xs">{badge}</span>
         </p>
         <p className="mt-3 text-sm">
           <span className="text-muted">Recommended action: </span>
@@ -124,44 +115,6 @@ export default function Overview() {
           note={`Sensor ambient ${fmt(reading.mlx_ambient_c)} °C`}
         />
       </section>
-
-      {controls && (
-        <section className="space-y-3 rounded-lg border border-dashed border-line bg-white p-4">
-          <label className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="font-medium">Demo scenario (mock mode only)</span>
-            <select
-              value={controls.getScenario(unit.unit_id)}
-              onChange={(e) => {
-                controls.setScenario(unit.unit_id, e.target.value as SpoilageClass);
-                refresh((n) => n + 1);
-              }}
-              className="rounded-md border border-line bg-white px-2 py-1.5"
-            >
-              {SPOILAGE_CLASSES.map((c) => (
-                <option key={c} value={c}>
-                  {CLASS_INFO[c].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="accent-leaf"
-              checked={controls.getFastDemo()}
-              onChange={(e) => {
-                controls.setFastDemo(e.target.checked);
-                refresh((n) => n + 1);
-              }}
-            />
-            Fast demo: a new reading every {FAST_DEMO_INTERVAL_S} s instead of every minute
-          </label>
-          <p className="text-xs text-muted">
-            Changing the scenario updates the screen immediately. Fast demo is for presentations only; the real
-            sampling interval is 1 minute.
-          </p>
-        </section>
-      )}
     </div>
   );
 }

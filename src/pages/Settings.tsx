@@ -91,11 +91,15 @@ export default function Settings() {
   return (
     <div className="max-w-3xl space-y-6">
       <h1 className="text-2xl font-semibold">Settings</h1>
-      <p className="text-sm text-muted">Collection, labelling, and retraining use the Pi backend when live mode is on.</p>
+      <p className="text-sm text-muted">
+        Default mode plays the compiled dataset. Collection, labelling, and retraining use the Pi backend when live mode is on.
+      </p>
 
       <Section title="Data source">
         <p className="text-sm">
-          {dataSource.kind === "mock" ? "Mock data (simulated, no ESP32 connected)" : "Live data from the backend"}
+          {dataSource.kind === "dataset"
+            ? "Compiled project dataset (ml/outputs/project_training_dataset.csv)"
+            : "Live data from the backend"}
         </p>
       </Section>
 
@@ -103,7 +107,13 @@ export default function Settings() {
         title="Dataset collection (CSV / Excel)"
         note="Every reading is appended to backend/data/collected/dataset.csv. Open that file in Excel. Retrain uses only rows whose label column is filled."
       >
-        {!live && <p className="text-sm text-muted">Switch to live mode and start the backend to collect a CSV.</p>}
+        {!live && (
+          <p className="text-sm text-muted">
+            Dataset mode is on. The labelled training CSV is{" "}
+            <code>ml/outputs/project_training_dataset.csv</code>. Switch to{" "}
+            <code>VITE_DATA_MODE=live</code> to collect new ESP32 rows on the Pi.
+          </p>
+        )}
         {live && collection && (
           <div className="space-y-3 text-sm">
             <p>
@@ -149,7 +159,7 @@ export default function Settings() {
         {live && !collection && <p className="text-sm text-muted">Backend collection endpoint is not reachable yet.</p>}
       </Section>
 
-      <Section title="Users and roles" note={dataSource.kind === "mock" ? "Demo accounts. Login and role-based access arrive with the backend." : undefined}>
+      <Section title="Users and roles" note={dataSource.kind === "dataset" ? "Demo accounts until login is wired to the backend." : undefined}>
         <ul className="divide-y divide-line text-sm">
           {users.map((u) => (
             <li key={u.user_id} className="flex flex-wrap justify-between gap-2 py-2">

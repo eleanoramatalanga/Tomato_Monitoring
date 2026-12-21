@@ -62,7 +62,9 @@ export default function Units() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Storage Units</h1>
-        {dataSource.kind === "mock" && <p className="text-sm text-muted">Demo units. Device status is simulated.</p>}
+        {dataSource.kind === "dataset" && (
+          <p className="text-sm text-muted">Units backed by the compiled project dataset.</p>
+        )}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         {units.map((u) => <UnitCard key={u.unit_id} unit={u} />)}

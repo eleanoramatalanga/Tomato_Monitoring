@@ -41,7 +41,7 @@ const tabLink = ({ isActive }: { isActive: boolean }) =>
 export default function AppShell() {
   const { units, unit, setUnitId, loadError, loading } = useUnit();
   const [moreOpen, setMoreOpen] = useState(false);
-  const isMock = dataSource.kind === "mock";
+  const isDataset = dataSource.kind === "dataset";
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -70,12 +70,13 @@ export default function AppShell() {
       </aside>
 
       <div className="flex min-h-screen flex-col md:pl-60">
-        {isMock && (
-          <div className="flex items-start gap-2 border-b border-amber/40 bg-amber/15 px-4 py-2 text-xs md:text-sm">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber" aria-hidden />
+        {isDataset && (
+          <div className="flex items-start gap-2 border-b border-leaf/30 bg-leaf/10 px-4 py-2 text-xs md:text-sm">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-leaf" aria-hidden />
             <p>
-              <strong className="font-semibold">Simulated data.</strong> Readings and predictions are
-              generated for demonstration. They do not come from the ESP32, and the ML output is not validated.
+              <strong className="font-semibold">Compiled dataset.</strong> Readings come from{" "}
+              <code>ml/outputs/project_training_dataset.csv</code> (Final Year Project Dataset compile).
+              Switch to live mode with the Pi API when the ESP32 is connected.
             </p>
           </div>
         )}
@@ -107,10 +108,10 @@ export default function AppShell() {
           <LiveStatus unitId={unit?.unit_id ?? null} />
           <span
             className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-              isMock ? "bg-amber/20 text-ink" : "bg-leaf-light text-leaf-dark"
+              isDataset ? "bg-leaf/15 text-leaf-dark" : "bg-leaf-light text-leaf-dark"
             }`}
           >
-            {isMock ? "Mock data" : "Live"}
+            {isDataset ? "Dataset" : "Live"}
           </span>
         </header>
 
