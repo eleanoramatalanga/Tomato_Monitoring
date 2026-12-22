@@ -1,0 +1,4 @@
+# dataset = compiled Final Year Project CSV (default, no mock profiles)
+# live    = FastAPI backend on the Pi / laptop
+VITE_DATA_MODE=dataset
+VITE_API_URL=http://localhost:8000

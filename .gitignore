@@ -8,3 +8,10 @@ backend/tomatoguard.db
 backend/data/collected/dataset.csv
 backend/data/collected/session.json
 ml/outputs/labelled_training_used.csv
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Large datasets
+Dataset/
